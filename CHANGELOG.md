@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.26.1] — 2026-12-16
+
+Patch. Same content as 0.26.0, which was tagged but **never published**: its
+`publish.yml` test job did not install the `stapel-cdn` test dependency, so
+the suite died at collection. `publish.yml` now installs it. Use 0.26.1.
+
 ## [0.26.0] — 2026-12-16
 
 Icons are claimed. **Breaking for deployments** (floors, backfill); the API is
