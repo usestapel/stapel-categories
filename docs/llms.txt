@@ -2,7 +2,7 @@
 
 Category tree with typed features: a hierarchical category tree (django-treenode) and a parallel feature tree whose typed config is validated by stapel-attributes, an ordered category<->feature M2M, feature inheritance, and a feature-editor lifecycle (keep/add/edit/inherit/remove/create/replace) with optimistic-concurrency apply over a category subtree. Each node also declares how its CHILDREN are presented (`children_as`: `tiles` for real subcategories, `chips` for a partition of one attribute template), authored or derived by the `derive_children_as` command, and the whole visible tree is readable nested in one cached call (`GET /categories/api/v1/tree/?depth=N`).
 
-Contract: axes 1 · surface 23 · extension points 4 · operations 37 · error codes 65.
+Contract: axes 1 · surface 23 · extension points 4 · operations 37 · error codes 66.
 Generated from docs/capabilities.json by `stapel-llms-txt` — do not edit; drift-gated by `make contract-check`.
 
 ## Configuration axes — what a product switches on
@@ -130,7 +130,7 @@ Paths are relative to `/categories/api/v1/`.
 - GET /features/revision/ — categories_api_v1_features_revision_retrieve
 - PUT /features/{id}/ — categories_api_v1_features_update
 
-## Error codes (65) — the StapelError envelope
+## Error codes (66) — the StapelError envelope
 Render `t(code, params)`; branch UX on the remediation. Localized text lives in docs/errors.<lang>.md, not here.
 - error.400.bad_request [400] fix_input
 - error.400.captcha_invalid [400] retry
@@ -174,6 +174,7 @@ Render `t(code, params)`; branch UX on the remediation. Localized text lives in 
 - error.400.verification_invalid_factor [400] verify
 - error.401.unauthorized [401] reauthenticate
 - error.402.payment_required [402] retry
+- error.403.delegation_scope [403] bug
 - error.403.forbidden [403] retry
 - error.403.network_blocked [403] contact_support
 - error.403.verification_enrollment_required [403] verify

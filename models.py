@@ -8,9 +8,9 @@ polymorphic serializers) lives in stapel-attributes and is imported, never
 re-implemented.
 
 House rules (docs/library-standard.md §3.8): revision tracking via
-stapel-core ``RevisionMixin``; index names <= 30 chars. CDN icons are
-decoupled — stored as plain string references/UIDs, no dependency on
-stapel-cdn.
+stapel-core ``RevisionMixin``; index names <= 30 chars. Icons are
+``CdnRefField`` columns (stapel-core): a hash ref uploaded through stapel-cdn
+is claimed by the model, anything else (a named asset, a URL) is ignored.
 
 Provenance: ported from the legacy catalog's ``categories/models.py``. Fixed
 while porting: the latent ``Category.Meta`` bug where a second ``class
@@ -26,6 +26,7 @@ from django.utils.translation import gettext_lazy as _
 from treenode.models import TreeNodeModel
 
 from stapel_core.comm import mutate_and_emit
+from stapel_core.django.cdn import CdnClaim, CdnRefField
 from stapel_core.django.models import RevisionMixin
 
 from .translation import cache_feature_translation, translate, translate_feature
@@ -138,9 +139,9 @@ class Feature(RevisionMixin, TreeNodeModel):
 
     name = models.CharField(max_length=200)
     slug = models.CharField(max_length=100, default="", blank=True)
-    # CDN icon reference / UID (e.g. "feature-icons/color"). Decoupled from
-    # stapel-cdn: an opaque string, resolved by the host if at all.
-    icon = models.CharField(max_length=255, blank=True, default="")
+    # CDN icon reference (a hash ref is claimed; a named asset such as
+    # "feature-icons/color" is ignored by the field).
+    icon = CdnRefField(max_length=255, blank=True, default="")
     comment = models.CharField(max_length=200, blank=True)
 
     # Polymorphic config — type-specific configuration with a 'type'
@@ -312,6 +313,13 @@ class Feature(RevisionMixin, TreeNodeModel):
 
     def __str__(self):
         return self.display_name
+
+    # Frozen claim key `categories/feature/<pk>`. A soft-deleted or retired
+    # row keeps its icon (an operator can restore it); a hard delete releases.
+    cdn_claim = CdnClaim(
+        service="categories", entity_type="feature",
+        proof="tests/test_cdn_claims.py::test_feature_icon_survives_sweep",
+    )
 
     class Meta(TreeNodeModel.Meta):
         constraints = [
@@ -515,13 +523,12 @@ class Category(RevisionMixin, TreeNodeModel):
     )
     draft = models.TextField(blank=True, default="")
 
-    # CDN icon references (type/name or opaque UID). Decoupled from
-    # stapel-cdn: opaque strings, no hard dependency.
-    catalog_icon = models.CharField(
+    # CDN icon references (hash refs are claimed; named assets are ignored).
+    catalog_icon = CdnRefField(
         max_length=255, blank=True, default="",
         help_text="CDN catalog icon reference (opaque string, e.g. catalog/asset-name)",
     )
-    carousel_icon = models.CharField(
+    carousel_icon = CdnRefField(
         max_length=255, blank=True, default="",
         help_text="CDN carousel icon reference (opaque string, e.g. carousel/asset-name)",
     )
@@ -664,6 +671,12 @@ class Category(RevisionMixin, TreeNodeModel):
         through="CategoryFeature",
         through_fields=("category", "feature"),
         blank=True,
+    )
+
+    # Frozen claim key `categories/category/<pk>` (both icons in one claim).
+    cdn_claim = CdnClaim(
+        service="categories", entity_type="category",
+        proof="tests/test_cdn_claims.py::test_category_icons_survive_sweep",
     )
 
     class Meta:

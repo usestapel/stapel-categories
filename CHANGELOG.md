@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.26.0] — 2026-12-16
+
+Icons are claimed. **Breaking for deployments** (floors, backfill); the API is
+unchanged and `docs/schema.json` is byte-identical.
+
+- **Fix: every icon uploaded through the CDN was destroyed 48 h later.**
+  `Feature.icon`, `Category.catalog_icon` and `Category.carousel_icon` never
+  registered a claim, so the CDN collector reaped them. They are now
+  `CdnRefField` (stapel-core 0.105) and each model claims its icons by
+  construction under the frozen keys `categories/feature/<pk>` and
+  `categories/category/<pk>`. Only hash refs are claimed: a named asset
+  (`catalog/asset-name`) or a URL in the same column is ignored. Soft-deleted
+  and retired rows keep their icons; a hard delete releases them. Write paths
+  audited: `save()` (admin, editor, fixture loader), `bulk_create` and cascades
+  are tracked; none of the module's `QuerySet.update()` calls touches an icon
+  column. A host that does must use `claims.update`.
+- **Migration `0012_cdn_ref_fields`**: three `AlterField`, no DDL
+  (`sqlmigrate` prints `-- (no-op)` on PostgreSQL).
+- **Floors**: `stapel-core>=0.105.0,<1.0`; new `test` extra `stapel-cdn>=0.33.0,<1.0`;
+  `cdn_claim_proof = "require"` in the pytest config.
+- **Tests**: `tests/test_cdn_claims.py` proves survival at TTL + 1 h for category
+  and feature icons (save, fixture loader, `claims.update`), release on replace
+  and delete, and pins the claim keys; red against 0.25.3.
+- **Upgrade (hosts running the CDN)**: pause the CDN sweep, deploy, run
+  `manage.py cdn_claims_sync`, run it again and check `added: 0`, restore the
+  sweep. Details in MODULE.md.
+
 ## [0.25.3] — 2026-11-20
 
 Patch. No migration, no consumer edit. Requires stapel-core 0.99.3.
