@@ -21,6 +21,8 @@ from django.core.management.base import CommandError
 from django.test import TestCase
 from treenode.memory import clear_refs
 
+from stapel_core.django.cdn import claims
+
 from stapel_categories import catalog_fixtures as cf
 from stapel_categories import catalog_load as cl
 from stapel_categories.models import Category, CategoryFeature, Feature
@@ -2077,8 +2079,9 @@ class UnsaidKeyTests(_CatalogTestCase):
         self.seed_catalog()
         with tempfile.TemporaryDirectory() as out:
             _export(out)
-            Category.objects.filter(slug="electronics").update(
-                carousel_enabled=True, catalog_icon="catalog/x", active=False
+            claims.update(
+                Category.objects.filter(slug="electronics"),
+                carousel_enabled=True, catalog_icon="catalog/x", active=False,
             )
             cats = _read_json(out, cf.CATEGORIES_FILE)
             record = next(c for c in cats if c["slug"] == "electronics")

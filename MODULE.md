@@ -7,8 +7,18 @@
 ## What this module provides
 
 - A hierarchical **Category** tree (django-treenode) with revision-synced,
-  soft-deletable nodes, opaque CDN icon references, and an ordered M2M to
+  soft-deletable nodes, CDN icon references (claimed, see below), and an ordered M2M to
   Features through `CategoryFeature(order)`.
+- **Icon claims** (since 0.26.0): `Feature.icon`, `Category.catalog_icon` and
+  `Category.carousel_icon` are `CdnRefField` columns (stapel-core). Each model
+  claims its icons by construction under the frozen keys
+  `categories/feature/<pk>` and `categories/category/<pk>`: every `save()`,
+  `bulk_create` and delete publishes the diff. A hash ref uploaded through
+  stapel-cdn is claimed; a named asset or a URL in the same column is
+  ignored. Soft-deleted and retired rows keep their icons; a hard delete
+  releases them. Without a CDN module installed the claim is a no-op. Never
+  write an icon column with `QuerySet.update()` / `bulk_update()` (core raises
+  `UntrackedCdnRefWrite`); use `stapel_core.django.cdn.claims.update`.
 - A parallel **Feature** tree whose typed `config` JSONField is validated by
   **stapel-attributes**. Feature inheritance walks self + ancestors
   (`Category.get_all_features`); `copy_parent_features` seeds a new child from
@@ -742,3 +752,27 @@ committed schema.
 Litmus test: if you'd have to monkeypatch or edit code inside
 `stapel_categories/` — it's upstream. If a setting, subclass, receiver or comm
 call gets you there — it's app-layer.
+
+## Upgrading to 0.26.0 (icon claims)
+
+0.25.x never claimed icons, so the CDN reaped every icon uploaded through it
+48 h after upload; existing rows may hold refs the CDN no longer, or does not
+yet, know are in use. Migration `0012` re-types the three columns and runs no
+DDL (`sqlmigrate` is `-- (no-op)` on PostgreSQL). On a host that runs the CDN:
+
+1. Pause the CDN sweep (`sweep_unclaimed` task / beat entry).
+2. Deploy 0.26.0 (`stapel-core>=0.105.0`; tests need `stapel-cdn>=0.33.0`) and migrate.
+3. `python manage.py cdn_claims_sync` re-asserts every claim from the rows
+   (additive, idempotent). Run it twice: the second run reports `added: 0`.
+4. Restore the sweep.
+
+An icon whose upload was already reaped cannot be restored; re-upload it.
+A host that wrote an icon column with a bare `.update()` switches to
+`claims.update(queryset, ...)`. The keys are part of the contract; a test pins them.
+
+## Tests
+
+`tests/test_cdn_claims.py` runs the real CDN sweep a TTL plus an hour ahead
+(`stapel_cdn.testing.sweep_survival`) over category and feature icons written
+by `save()`, the fixture loader and `claims.update`. The suite installs
+`stapel_cdn` (test extra) and `pyproject.toml` sets `cdn_claim_proof = "require"`.

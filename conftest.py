@@ -29,7 +29,11 @@ def pytest_configure(config):
                 # stapel_attributes is an L1 library (no Django app); imported,
                 # not installed. Categories depends on its type registry.
                 "stapel_categories",
+                # The icon-claim proofs run the real CDN sweep (stapel_cdn.testing).
+                "stapel_cdn",
             ],
+            STAPEL_CDN={"ASSET_TYPES": ("icon",), "REQUIRE_DECODER": False},
+            MEDIA_ROOT=__import__("tempfile").mkdtemp(prefix="stapel_categories_media_"),
             AUTH_USER_MODEL="users.User",
             # Header-gated and inert without a matching key, so it changes
             # nothing for any other test. Wired because the catalogue's
@@ -66,6 +70,7 @@ def pytest_configure(config):
             },
             MIGRATION_MODULES={
                 "users": None,
+                "cdn": None,
             },
             # A harness that writes its own settings must still carry core's
             # exception handler, or DRF's default takes over and every refusal

@@ -30,7 +30,7 @@ pip install stapel-categories
 | Config axes | 1 |
 | Usage surface | 23 |
 | Extension points | 4 |
-| Error codes | 65 |
+| Error codes | 66 |
 | Fleet dependencies | [`stapel-attributes`](https://github.com/usestapel/stapel-attributes) · [`stapel-core`](https://github.com/usestapel/stapel-core) |
 
 ## Documentation
