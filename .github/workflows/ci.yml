@@ -39,13 +39,18 @@ jobs:
       - name: Import check
         run: python -c "import stapel_categories; print('import OK')"
 
+      # stapel-cdn[images] (test extra) needs the libvips system library: the CDN
+      # re-encodes every upload with it, and the media-claim proofs upload.
+      - name: libvips for the test extra
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libvips-dev
+
       - name: Install test dependencies
         # stapel-tools carries the llms.txt emitter tests/test_contract.py
         # drift-gates. The migration-lint step above installs it incidentally
         # (hidden ordering); pin it explicitly here too so this step doesn't
         # silently stop covering the gate if migration-lint is ever reordered
         # or dropped.
-        run: pip install pytest pytest-django pytest-cov "stapel-tools>=0.86.0,<1" "stapel-cdn>=0.33.0,<1.0"
+        run: pip install pytest pytest-django pytest-cov "stapel-tools>=0.86.0,<1" "stapel-cdn[images]>=0.33.0,<1.0"
 
       - name: Contract drift (make contract-check, emitted on 3.12)
         if: matrix.python-version == '3.12'
@@ -114,13 +119,18 @@ jobs:
       - name: Import check
         run: python -c "import stapel_categories; print('import OK')"
 
+      # stapel-cdn[images] (test extra) needs the libvips system library: the CDN
+      # re-encodes every upload with it, and the media-claim proofs upload.
+      - name: libvips for the test extra
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libvips-dev
+
       - name: Install test dependencies
         # stapel-tools carries the llms.txt emitter tests/test_contract.py
         # drift-gates. The migration-lint step above installs it incidentally
         # (hidden ordering); pin it explicitly here too so this step doesn't
         # silently stop covering the gate if migration-lint is ever reordered
         # or dropped.
-        run: pip install pytest pytest-django pytest-cov "stapel-tools>=0.86.0,<1" "stapel-cdn>=0.33.0,<1.0"
+        run: pip install pytest pytest-django pytest-cov "stapel-tools>=0.86.0,<1" "stapel-cdn[images]>=0.33.0,<1.0"
 
       - name: Tests with coverage
         run: |
